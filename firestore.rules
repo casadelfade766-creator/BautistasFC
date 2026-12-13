@@ -1,0 +1,202 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Master Gate: global deny-all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && !id.matches('.*[/\\.].*');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVotingOpen() {
+      // Cierre Presidencia: 2026-12-11 22:30:00 Europe/Madrid (CET UTC+1) == 2026-12-11 21:30:00 UTC
+      return request.time < timestamp.date(2026, 12, 11) + duration.time(21, 30, 0, 0);
+    }
+
+    function isViceVotingOpen() {
+      // Horario Vicepresidencia: 2026-12-12 09:30:00 CET (08:30:00 UTC) hasta 21:30:00 CET (20:30:00 UTC)
+      return request.time >= timestamp.date(2026, 12, 12) + duration.time(8, 30, 0, 0)
+        && request.time < timestamp.date(2026, 12, 12) + duration.time(20, 30, 0, 0);
+    }
+
+    function isValidCandidate(candidateId, candidateName) {
+      return (candidateId == 'marmota' && candidateName == 'MARMOTA')
+        || (candidateId == 'canelones' && candidateName == 'CANELONES')
+        || (candidateId == 'emperador' && candidateName == 'EMPERADOR')
+        || (candidateId == 'calvo' && candidateName == 'CALVO')
+        || (candidateId == 'dorayaki' && candidateName == 'DORAYAKI')
+        || (candidateId == 'david' && candidateName == 'DAVID');
+    }
+
+    function isValidViceCandidate(candidateId, candidateName) {
+      return (candidateId == 'david' && candidateName == 'DAVID')
+        || (candidateId == 'marmota' && candidateName == 'MARMOTA')
+        || (candidateId == 'dorayaki' && candidateName == 'DORAYAKI');
+    }
+
+    function isValidVoterDisplay(isAnonymous, voterName) {
+      return isAnonymous is bool
+        && voterName is string
+        && (
+          (isAnonymous == true && voterName == 'Anónimo')
+          || (isAnonymous == false && voterName.size() >= 2 && voterName.size() <= 28)
+        );
+    }
+
+    function isValidVote(data, voteId) {
+      return data.keys().hasAll([
+          'uid',
+          'candidateId',
+          'candidateName',
+          'voterName',
+          'isAnonymous',
+          'timeText',
+          'updatedMs',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'candidateId',
+          'candidateName',
+          'voterName',
+          'isAnonymous',
+          'timeText',
+          'updatedMs',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == voteId
+        && data.uid == request.auth.uid
+        && isValidCandidate(data.candidateId, data.candidateName)
+        && isValidVoterDisplay(data.isAnonymous, data.voterName)
+        && data.timeText is string
+        && data.timeText.size() >= 4
+        && data.timeText.size() <= 10
+        && data.updatedMs is number
+        && data.updatedMs > 0
+        && data.updatedAt == request.time;
+    }
+
+    function isValidViceVote(data, voteId) {
+      return data.keys().hasAll([
+          'uid',
+          'cargo',
+          'candidateId',
+          'candidateName',
+          'voterName',
+          'isAnonymous',
+          'timeText',
+          'updatedMs',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'cargo',
+          'candidateId',
+          'candidateName',
+          'voterName',
+          'isAnonymous',
+          'timeText',
+          'updatedMs',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == voteId
+        && data.uid == request.auth.uid
+        && data.cargo is string
+        && data.cargo == 'vicepresidente'
+        && isValidViceCandidate(data.candidateId, data.candidateName)
+        && isValidVoterDisplay(data.isAnonymous, data.voterName)
+        && data.timeText is string
+        && data.timeText.size() >= 4
+        && data.timeText.size() <= 10
+        && data.updatedMs is number
+        && data.updatedMs > 0
+        && data.updatedAt == request.time;
+    }
+
+    // Colección pública de votos de Presidencia (0 PII: solo Anónimo o apodo público)
+    match /votos/{voteId} {
+      allow get, list: if true;
+      allow create: if isEmailVerified()
+        && isVotingOpen()
+        && isValidId(voteId)
+        && isOwner(voteId)
+        && isValidVote(incoming(), voteId);
+      allow update: if isEmailVerified()
+        && isVotingOpen()
+        && isValidId(voteId)
+        && isOwner(voteId)
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'candidateId',
+          'candidateName',
+          'voterName',
+          'isAnonymous',
+          'timeText',
+          'updatedMs',
+          'updatedAt'
+        ])
+        && isValidVote(incoming(), voteId);
+      allow delete: if false;
+    }
+
+    // Colección pública independiente de votos de Vicepresidencia (cargo: 'vicepresidente')
+    match /votos_vicepresidencia/{voteId} {
+      allow get, list: if true;
+      allow create: if isEmailVerified()
+        && isViceVotingOpen()
+        && isValidId(voteId)
+        && isOwner(voteId)
+        && isValidViceVote(incoming(), voteId);
+      allow update: if isEmailVerified()
+        && isViceVotingOpen()
+        && isValidId(voteId)
+        && isOwner(voteId)
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().cargo == existing().cargo
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'candidateId',
+          'candidateName',
+          'voterName',
+          'isAnonymous',
+          'timeText',
+          'updatedMs',
+          'updatedAt'
+        ])
+        && isValidViceVote(incoming(), voteId);
+      allow delete: if false;
+    }
+
+    // Comprobación inicial de conectividad con Firestore
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

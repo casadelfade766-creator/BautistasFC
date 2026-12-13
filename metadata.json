@@ -1,0 +1,6 @@
+{
+  "name": "BAUTISTAS FC — Elecciones Históricas",
+  "description": "Portal oficial de votación en directo para las elecciones históricas del club BAUTISTAS FC en EA Sports FC.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

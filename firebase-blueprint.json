@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "Vote": {
+      "title": "Vote",
+      "description": "Voto único por cuenta de Google en las elecciones a Presidencia de BAUTISTAS FC (sin datos personales sensibles).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID de Firebase Auth del votante (coincide con el ID del documento)."
+        },
+        "candidateId": {
+          "type": "string",
+          "enum": ["marmota", "canelones", "emperador", "calvo", "dorayaki", "david"],
+          "description": "Identificador de la candidatura elegida para Presidencia."
+        },
+        "candidateName": {
+          "type": "string",
+          "enum": ["MARMOTA", "CANELONES", "EMPERADOR", "CALVO", "DORAYAKI", "DAVID"],
+          "description": "Nombre visible del candidato elegido para Presidencia."
+        },
+        "voterName": {
+          "type": "string",
+          "description": "Nombre público en el registro en vivo ('Anónimo' o apodo elegido)."
+        },
+        "isAnonymous": {
+          "type": "boolean",
+          "description": "Indica si el voto se muestra como Anónimo."
+        },
+        "timeText": {
+          "type": "string",
+          "description": "Hora legible del voto en formato HH:MM."
+        },
+        "updatedMs": {
+          "type": "number",
+          "description": "Marca temporal numérica para ordenación instantánea en cliente."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal del servidor (serverTimestamp)."
+        }
+      },
+      "required": [
+        "uid",
+        "candidateId",
+        "candidateName",
+        "voterName",
+        "isAnonymous",
+        "timeText",
+        "updatedMs",
+        "updatedAt"
+      ]
+    },
+    "ViceVote": {
+      "title": "ViceVote",
+      "description": "Voto único independiente por cuenta de Google en las elecciones a Vicepresidencia de BAUTISTAS FC (solo David, Marmota y Dorayaki).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID de Firebase Auth del votante (coincide con el ID del documento)."
+        },
+        "cargo": {
+          "type": "string",
+          "enum": ["vicepresidente"],
+          "description": "Cargo electoral al que corresponde el voto."
+        },
+        "candidateId": {
+          "type": "string",
+          "enum": ["david", "marmota", "dorayaki"],
+          "description": "Identificador de la candidatura elegida para Vicepresidencia."
+        },
+        "candidateName": {
+          "type": "string",
+          "enum": ["DAVID", "MARMOTA", "DORAYAKI"],
+          "description": "Nombre visible del candidato elegido para Vicepresidencia."
+        },
+        "voterName": {
+          "type": "string",
+          "description": "Nombre público en el registro en vivo ('Anónimo' o apodo elegido)."
+        },
+        "isAnonymous": {
+          "type": "boolean",
+          "description": "Indica si el voto se muestra como Anónimo."
+        },
+        "timeText": {
+          "type": "string",
+          "description": "Hora legible del voto en formato HH:MM."
+        },
+        "updatedMs": {
+          "type": "number",
+          "description": "Marca temporal numérica para ordenación instantánea en cliente."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal del servidor (serverTimestamp)."
+        }
+      },
+      "required": [
+        "uid",
+        "cargo",
+        "candidateId",
+        "candidateName",
+        "voterName",
+        "isAnonymous",
+        "timeText",
+        "updatedMs",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/votos/{voteId}": {
+      "schema": {
+        "$ref": "#/entities/Vote"
+      },
+      "description": "Colección pública de resultados de Presidencia con 1 documento único por UID."
+    },
+    "/votos_vicepresidencia/{voteId}": {
+      "schema": {
+        "$ref": "#/entities/ViceVote"
+      },
+      "description": "Colección pública independiente de resultados de Vicepresidencia (cargo: 'vicepresidente') con 1 documento único por UID."
+    },
+    "/test/connection": {
+      "schema": {
+        "type": "object",
+        "properties": {}
+      },
+      "description": "Documento de comprobación de conectividad de solo lectura."
+    }
+  }
+}

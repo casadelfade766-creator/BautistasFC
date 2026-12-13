@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", sans-serif;
+  --font-sans: "DM Sans", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #070B14;
+    color: #F1F5F9;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.fc-gradient-border {
+  position: relative;
+  background: linear-gradient(145deg, rgba(29, 107, 255, 0.35), rgba(255, 107, 0, 0.35));
+  padding: 1px;
+}
+
+.fc-gradient-border-leader {
+  position: relative;
+  background: linear-gradient(135deg, #FF6B00, #1D6BFF);
+  padding: 1.5px;
+  box-shadow: 0 0 28px -8px rgba(255, 107, 0, 0.4), 0 0 28px -8px rgba(29, 107, 255, 0.35);
+}
+
+.fc-btn-gradient {
+  background: linear-gradient(90deg, #1D6BFF 0%, #FF6B00 100%);
+  background-size: 150% 100%;
+  transition: background-position 200ms cubic-bezier(0.16, 1, 0.3, 1), transform 150ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms ease;
+}
+
+.fc-btn-gradient:hover:not(:disabled) {
+  background-position: 100% 0%;
+  transform: translateY(-1px);
+}
+
+.fc-btn-gradient:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.fc-progress-bar {
+  background: linear-gradient(90deg, #1D6BFF 0%, #3B82F6 45%, #FF6B00 100%);
+  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fc-hero-bg {
+  background:
+    radial-gradient(60% 80% at 15% 15%, rgba(29, 107, 255, 0.22) 0%, rgba(29, 107, 255, 0) 70%),
+    radial-gradient(55% 75% at 85% 20%, rgba(255, 107, 0, 0.2) 0%, rgba(255, 107, 0, 0) 70%),
+    linear-gradient(180deg, #0B1221 0%, #070B14 100%);
+}
